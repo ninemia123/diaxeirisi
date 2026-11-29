@@ -2502,7 +2502,8 @@ input[placeholder="ΗΗ/ΜΜ/ΕΕΕΕ"] {
 
 <h4>ΚΑΡΤΕΛΑ ΕΙΔΙΚΟ ΜΙΣΘΟΛΟΓΙΟ</h4>
 <p>Περιέχει αυτούσιο τον υπολογιστή <strong>«ΦΡΟΥΡΑ ΕΙΔΙΚΟ»</strong> (κλιμάκια, συντελεστές βαθμού, επιδόματα, κρατήσεις και φόρος), με τις δικές του καρτέλες «Υπολογιστής» και «Οδηγίες». Λειτουργεί ανεξάρτητα από τις υπόλοιπες καρτέλες, δηλαδή ό,τι συμπληρώνετε εκεί δεν αλλάζει τους υπολογισμούς σύνταξης.</p>
-<p><strong>Φορολογικός υπολογισμός:</strong> η ίδια φορολογική κλίμακα του ΕΙΔΙΚΟΥ ΜΙΣΘΟΛΟΓΙΟΥ χρησιμοποιείται πλέον και στις υπόλοιπες καρτέλες, δηλαδή στη «Συνολική Εκκαθάριση» της ΥΠΟΛ ΣΥΝΤΑΞΗΣ (καθαρό μηνιαίο μετά φόρο) και στην καρτέλα ΜΙΣΘΟΛΟΓΙΟ. Η κλίμακα εξαρτάται από τον αριθμό τέκνων (0, 1, 2, 3, 4 ή 5+), με έκπτωση φόρου ανά τέκνα. Οι <strong>τρίτεκνοι</strong> έχουν 0% στα πρώτα 20.000 €. Στην καρτέλα ΜΙΣΘΟΛΟΓΙΟ υπάρχουν και οι ηλικιακές ομάδες (έως 25, 25 έως 30, άνω των 30).</p>
+<p><strong>Φορολογικός υπολογισμός:</strong> η ίδια φορολογική κλίμακα του ΕΙΔΙΚΟΥ ΜΙΣΘΟΛΟΓΙΟΥ χρησιμοποιείται πλέον και στις υπόλοιπες καρτέλες, δηλαδή στη «Συνολική Εκκαθάριση» της ΥΠΟΛ ΣΥΝΤΑΞΗΣ (καθαρό μηνιαίο μετά φόρο) και στην καρτέλα ΜΙΣΘΟΛΟΓΙΟ. Η κλίμακα εξαρτάται από τον αριθμό τέκνων (0, 1, 2, 3, 4 ή 5+), με έκπτωση φόρου ανά τέκνα. Οι <strong>τρίτεκνοι</strong> έχουν 0% στα πρώτα 20.000 €. Στην καρτέλα ΜΙΣΘΟΛΟΓΙΟ υπάρχουν και οι ηλικιακές ομάδες (έως 25, 25 έως 30, άνω των 30). Από <strong>5 τέκνα και πάνω</strong> ο συντελεστής του 20–30.000 € μειώνεται κατά 2 μονάδες ανά τέκνο (16% για 5 τέκνα).</p>
+<p><strong>Επίδομα τέκνων:</strong> στο ΕΙΔΙΚΟ ΜΙΣΘΟΛΟΓΙΟ ο χρήστης επιλέγει τον αριθμό τέκνων και το ποσό του επιδόματος παίρνεται αυτόματα από τον πίνακα «Επίδομα τέκνων» της καρτέλας (1 τέκνο 70 €, 2 τέκνα 120 € κ.ο.κ.). Ο ίδιος αριθμός τέκνων χρησιμοποιείται και για τον φόρο. Όταν αλλάξει το επίδομα, αλλάζουν οι τιμές του πίνακα σε ένα σημείο του κώδικα (<code>childAllowanceTable</code>). Στην κατηγορία Δ ισχύει πλήρης πίνακας και για τα 20 κλιμάκια, με το 1,02 και τα +40 € ήδη μέσα, και το επιπλέον +25 € σε όλα τα κλιμάκια.</p>
 
 <h4>ΚΑΡΤΕΛΑ 2000/07/08</h4>
 <p>Έχει τα ίδια πεδία με την καρτέλα ΣΥΝΤΑΞΗ (ΕΥΚΟΛΑ) και συγχρονίζεται μαζί της: ό,τι αλλάζει ο χρήστης στη μία φαίνεται και στην άλλη. Εδώ υπάρχει και το κουμπί υπολογισμού αποδοχών ανά έτος για όποιον προτιμά τον παλιό τρόπο, όπου τα βήματα γίνονται χειροκίνητα από καρτέλα σε καρτέλα.</p>
@@ -3372,8 +3373,10 @@ https://www.opengov.gr/ypes/?p=8739<p>
                     <div style="font-size:0.75rem; color:#5a7c5a; margin-top:0.4rem; font-style:italic;">Αγαμ: 180€ | Έγγαμ: 250€ | Τέκνα: 310€</div>
                 </div>
                 <div class="em-form-group">
-                    <label>Επίδομα τέκνων (€)</label>
-                    <input type="number" id="em-childrenBonus" value="70" step="0.01">
+                    <label>👶 Επίδομα τέκνων</label>
+                    <select id="em-childrenCountSelect"></select>
+                    <input type="number" id="em-childrenBonus" value="70" step="0.01" readonly style="margin-top:0.4rem;" title="Το ποσό παίρνεται από τον πίνακα «Επίδομα τέκνων» πιο κάτω">
+                    <div style="font-size:0.72rem; color:#5a7c5a; margin-top:0.2rem; font-style:italic;">€ / μήνα, από τον πίνακα «Επίδομα τέκνων» πιο κάτω</div>
                 </div>
                 <div class="em-form-group em-border-dashed">
                     <label>🏔️ Επίδομα Παραμεθορίου (€)</label>
@@ -3469,7 +3472,7 @@ https://www.opengov.gr/ypes/?p=8739<p>
                 <h4>👶 Επίδομα τέκνων</h4>
                 <table>
                     <thead><tr><th>Τέκνα</th><th>Ποσό</th></tr></thead>
-                    <tbody><tr><td>1</td><td>70 €</td></tr><tr><td>2</td><td>120 €</td></tr><tr><td>3</td><td>170 €</td></tr><tr><td>4</td><td>220 €</td></tr><tr><td>5</td><td>290 €</td></tr></tbody>
+                    <tbody id="em-childAllowanceTableBody"></tbody>
                 </table>
             </div>
             <div class="em-card">
@@ -3485,19 +3488,19 @@ https://www.opengov.gr/ypes/?p=8739<p>
             <h4>📋 Φορολογική κλίμακα 2027 (άνω 30)</h4>
             <div class="em-table-wrap">
                 <table>
-                    <thead><tr><th>Εισόδημα</th><th>0τ</th><th>1τ</th><th>2τ</th><th>3τ</th><th>4+τ</th></tr></thead>
+                    <thead><tr><th>Εισόδημα</th><th>0τ</th><th>1τ</th><th>2τ</th><th>3τ</th><th>4τ</th><th>5+τ</th></tr></thead>
                     <tbody>
-                        <tr><td>0-10.000</td><td>9%</td><td>9%</td><td>9%</td><td>0%</td><td>0%</td></tr>
-                        <tr><td>10-20.000</td><td>20%</td><td>18%</td><td>16%</td><td>0%</td><td>0%</td></tr>
-                        <tr><td>20-30.000</td><td>26%</td><td>24%</td><td>22%</td><td>20%</td><td>18%</td></tr>
-                        <tr><td>30-40.000</td><td>34%</td><td>34%</td><td>34%</td><td>34%</td><td>34%</td></tr>
-                        <tr><td>40-60.000</td><td>39%</td><td>39%</td><td>39%</td><td>39%</td><td>39%</td></tr>
-                        <tr><td>60.001+</td><td>44%</td><td>44%</td><td>44%</td><td>44%</td><td>44%</td></tr>
+                        <tr><td>0-10.000</td><td>9%</td><td>9%</td><td>9%</td><td>0%</td><td>0%</td><td>0%</td></tr>
+                        <tr><td>10-20.000</td><td>20%</td><td>18%</td><td>16%</td><td>0%</td><td>0%</td><td>0%</td></tr>
+                        <tr><td>20-30.000</td><td>26%</td><td>24%</td><td>22%</td><td>20%</td><td>18%</td><td>16%</td></tr>
+                        <tr><td>30-40.000</td><td>34%</td><td>34%</td><td>34%</td><td>34%</td><td>34%</td><td>34%</td></tr>
+                        <tr><td>40-60.000</td><td>39%</td><td>39%</td><td>39%</td><td>39%</td><td>39%</td><td>39%</td></tr>
+                        <tr><td>60.001+</td><td>44%</td><td>44%</td><td>44%</td><td>44%</td><td>44%</td><td>44%</td></tr>
                     </tbody>
                 </table>
             </div>
             <div class="em-info-box">
-                <strong>Έκπτωση φόρου:</strong> 0τ:777, 1τ:900, 2τ:1120, 3τ:1340, 4τ:1580, 5τ:1780 +220/παιδί<br>Μείωση 20€/1000€ >12.000€<br><em>Από 1/1/2027 (3 τέκνα): 0% στα πρώτα 20.000€</em>
+                <strong>Έκπτωση φόρου:</strong> 0τ:777, 1τ:900, 2τ:1120, 3τ:1340, 4τ:1580, 5τ:1780 +220/παιδί<br>Μείωση 20€/1000€ >12.000€<br><em>Από 1/1/2027 (3 τέκνα): 0% στα πρώτα 20.000€</em><br><em>5+ τέκνα: 16% στο 20-30.000€ (−2 μονάδες ανά τέκνο)</em>
             </div>
         </div>
     </div>
@@ -11602,7 +11605,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function calculateTax2026(annual, children, age) {
         if (age === 'under25') { if (annual <= 20000) return 0; let rem = annual - 20000, tax = 0; [10000,10000,20000,Infinity].forEach((lim, i) => { let bracket = Math.min(rem, lim); tax += bracket * (i === 0 ? 0.26 : i === 1 ? 0.34 : i === 2 ? 0.39 : 0.44); rem -= bracket; }); return tax; }
         if (age === 'under30') { let t = 0, r = annual; let steps = [10000,10000,10000,10000,20000]; let rates = (children === 3) ? [0,0,0.26,0.34,0.39,0.44] : [0.09,0.09,0.26,0.34,0.39,0.44]; for (let i=0; i<steps.length && r>0; i++) { let b = Math.min(r, steps[i]); t += b * rates[i]; r -= b; } if (r>0) t += r * 0.44; return t; }
-        let tax = 0, rem = annual; const rates = (c) => { if (c >= 4) return [0,0,18,34,39,44]; if (c === 3) return [0,0,20,34,39,44]; return [[9,20,26,34,39,44],[9,18,24,34,39,44],[9,16,22,34,39,44],[9,9,20,34,39,44]][c] || [9,20,26,34,39,44]; };
+        let tax = 0, rem = annual; const rates = (c) => { if (c >= 4) return [0,0,Math.max(0, 26 - 2 * c),34,39,44]; if (c === 3) return [0,0,20,34,39,44]; return [[9,20,26,34,39,44],[9,18,24,34,39,44],[9,16,22,34,39,44],[9,9,20,34,39,44]][c] || [9,20,26,34,39,44]; };
         let r = rates(children); let br = [10000,10000,10000,10000,20000]; for (let i=0; i<br.length && rem>0; i++) { let b = Math.min(rem, br[i]); tax += b * r[i]/100; rem -= b; } if (rem>0) tax += rem * r[5]/100; return tax;
     }
 
@@ -11844,8 +11847,51 @@ document.addEventListener('DOMContentLoaded', function() {
         calculateAll();
     }
 
+    // =====================================================================
+    // ΕΠΙΔΟΜΑ ΤΕΚΝΩΝ — ΜΟΝΟ ΕΔΩ αλλάζουν οι τιμές όταν αλλάξει το επίδομα.
+    // Ο πίνακας «👶 Επίδομα τέκνων» της καρτέλας, η επιλογή τέκνων και ο υπολογισμός
+    // παίρνουν αυτόματα τις τιμές από αυτό το αντικείμενο.
+    // Κλειδί = αριθμός τέκνων (η μεγαλύτερη τιμή σημαίνει «και άνω»), τιμή = μηνιαίο ποσό σε €.
+    // =====================================================================
+    const childAllowanceTable = { 0: 0, 1: 70, 2: 120, 3: 170, 4: 220, 5: 290 };
+
+    function childAllowanceMax() { return Math.max(...Object.keys(childAllowanceTable).map(Number)); }
+    function childAllowanceFor(count) {
+        const c = Math.min(Math.max(parseInt(count) || 0, 0), childAllowanceMax());
+        return childAllowanceTable[c] || 0;
+    }
+    function childCountLabel(n) {
+        const max = childAllowanceMax();
+        if (n === 0) return '0 τέκνα';
+        if (n === 1) return '1 τέκνο';
+        return n + (n === max ? '+' : '') + ' τέκνα';
+    }
+    function renderChildAllowanceTable() {
+        const keys = Object.keys(childAllowanceTable).map(Number).sort((a, b) => a - b);
+        const max = childAllowanceMax();
+        const body = $('childAllowanceTableBody');
+        if (body) body.innerHTML = keys.filter(n => n > 0).map(n => `<tr><td>${n === max ? n + '+' : n}</td><td>${childAllowanceTable[n]} €</td></tr>`).join('');
+        const sel = $('childrenCountSelect');
+        if (sel) {
+            const prev = sel.value;
+            sel.innerHTML = keys.map(n => `<option value="${n}">${childCountLabel(n)}</option>`).join('');
+            if (prev !== '' && keys.includes(parseInt(prev))) sel.value = prev;
+        }
+    }
+    // Ορίζει τον αριθμό τέκνων παντού: επιλογή επιδόματος, ποσό επιδόματος και αριθμός τέκνων για τον φόρο
+    function applyChildrenCount(count) {
+        const c = String(Math.min(Math.max(parseInt(count) || 0, 0), childAllowanceMax()));
+        const sel = $('childrenCountSelect'); if (sel) sel.value = c;
+        const tax = $('numChildrenSelect'); if (tax && tax.value !== c && [...tax.options].some(o => o.value === c)) tax.value = c;
+        const bonus = $('childrenBonus'); if (bonus) bonus.value = childAllowanceFor(c);
+    }
+
     function initEidiko() {
         populateTables();
+        renderChildAllowanceTable();
+        applyChildrenCount(($('numChildrenSelect') || {}).value || 1);
+        $('childrenCountSelect').addEventListener('change', (e) => { applyChildrenCount(e.target.value); calculateAll(); });
+        $('numChildrenSelect').addEventListener('change', (e) => applyChildrenCount(e.target.value)); // ο υπολογισμός γίνεται από τον κοινό listener
         $('tabCalculator').addEventListener('click', () => openSubTab('calculator'));
         $('tabInstructions').addEventListener('click', () => openSubTab('instructions'));
         $('somataStatus').addEventListener('change', updateSomataBonus);
