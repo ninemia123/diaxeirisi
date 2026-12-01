@@ -7973,7 +7973,10 @@ const PAYROLL_2027 = {
     childrenExtraPerChild: 70, // για κάθε τέκνο πάνω από 5
 
     // Παραμεθόριο (μηνιαίο) - ίδιο ποσό με το προηγούμενο καθεστώς
-    paramethorio: 100
+    paramethorio: 100,
+
+    // Δώρο Χριστουγέννων από το 2027 και μετά (εφάπαξ ανά έτος, εκτός εξαγορών)
+    christmasBonus: 500
 };
 
 // Κλιμάκιο: έως 3 έτη = 1ο, 3-5 = 2ο, 5-7 = 3ο ... 37-39 = 19ο, 39+ = 20ό
@@ -9961,8 +9964,11 @@ function calculateCompleteSalaryHistory() {
             flatBonus2010_2011 = 1000 * (monthsWorked / 12);
         }
         
-        // ΤΕΛΙΚΟ ΠΟΣΟ: Αν είναι Προ-93, εδώ θα πολλαπλασιαστεί ΜΟΝΟ ο basicSalary
-        const pensionableEarnings = (basicSalary + monthlyAllowances) * monthsWorked + flatBonus2010_2011;
+        // Δώρο Χριστουγέννων 500€ από το 2027 και μετά (και για προ-93 και για μετά-93, εφόσον υπάρχει ενεργή υπηρεσία το έτος)
+        const christmasBonus2027 = (year >= PAYROLL_2027.startYear && lastMonth === 12 && monthsWorked > 0) ? (PAYROLL_2027.christmasBonus || 0) : 0;
+
+        // ΤΕΛΙΚΟ ΠΟΣΟ: Αν είναι Προ-93, εδώ θα πολλαπλασιαστεί ΜΟΝΟ ο basicSalary (+ δώρο Χριστουγέννων από 2027)
+        const pensionableEarnings = (basicSalary + monthlyAllowances) * monthsWorked + flatBonus2010_2011 + christmasBonus2027;
         
         salaryHistory[year] = {
             serviceYears: serviceYears,
@@ -10002,9 +10008,13 @@ function calculatePurchase20Earnings() {
             const childSelect = document.getElementById('children-count');
             mSalary = (childSelect && parseInt(childSelect.value) > 0) ? 1658 : 1588;
         } else if (yearlyVal > 5000) {
+            // Εξαιρούμε το Δώρο Χριστουγέννων των 500€ από το 2027+ ώστε να μην υπολογίζεται σε εξαγορές (π.χ. 20%)
+            const bonus2027ToExclude = (pYear >= PAYROLL_2027.startYear && yearlyVal >= (PAYROLL_2027.christmasBonus || 0))
+                ? (PAYROLL_2027.christmasBonus || 0)
+                : 0;
             // Αν είναι κανονικό ετήσιο (π.χ. 22656), το διαιρούμε με 12
             // για να βρούμε τον ΠΛΗΡΗ μισθό (Βασικός + Ιδ. Συνθήκες + Τέκνα)
-            mSalary = yearlyVal / 12;
+            mSalary = (yearlyVal - bonus2027ToExclude) / 12;
         } else {
             mSalary = yearlyVal;
         }
