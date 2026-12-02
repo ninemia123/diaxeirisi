@@ -7943,6 +7943,11 @@ function getEarningsExNewAllowance(year, value) {
 // ΝΕΟ ΜΙΣΘΟΛΟΓΙΟ ΑΠΟ 1/1/2027  (ισχύει ΜΟΝΟ για έτη >= 2027)
 // Μέχρι 31/12/2026 όλοι οι υπολογισμοί παραμένουν ως είχαν.
 // =====================================================================
+// ΔΩΡΟ ΧΡΙΣΤΟΥΓΕΝΝΩΝ ΑΠΟ 1/12/2027: +500€ κάθε Δεκέμβριο (έτη >= 2027).
+// Υπόκειται σε κρατήσεις, άρα μετράει στις συντάξιμες αποδοχές και για ΠΡΟ-93 και για ΜΕΤΑ-93.
+// Προσμετράται μόνο αν ο υπάλληλος είναι σε υπηρεσία τον Δεκέμβριο του έτους.
+const CHRISTMAS_BONUS_2027 = { startYear: 2027, amount: 500 };
+
 const PAYROLL_2027 = {
     startYear: 2027,
 
@@ -7973,10 +7978,7 @@ const PAYROLL_2027 = {
     childrenExtraPerChild: 70, // για κάθε τέκνο πάνω από 5
 
     // Παραμεθόριο (μηνιαίο) - ίδιο ποσό με το προηγούμενο καθεστώς
-    paramethorio: 100,
-
-    // Δώρο Χριστουγέννων από το 2027 και μετά (εφάπαξ ανά έτος, εκτός εξαγορών)
-    christmasBonus: 500
+    paramethorio: 100
 };
 
 // Κλιμάκιο: έως 3 έτη = 1ο, 3-5 = 2ο, 5-7 = 3ο ... 37-39 = 19ο, 39+ = 20ό
@@ -9964,13 +9966,17 @@ function calculateCompleteSalaryHistory() {
             flatBonus2010_2011 = 1000 * (monthsWorked / 12);
         }
         
-        // Δώρο Χριστουγέννων 500€ από το 2027 και μετά (και για προ-93 και για μετά-93, εφόσον υπάρχει ενεργή υπηρεσία το έτος)
-        const christmasBonus2027 = (year >= PAYROLL_2027.startYear && lastMonth === 12 && monthsWorked > 0) ? (PAYROLL_2027.christmasBonus || 0) : 0;
-
-        // ΤΕΛΙΚΟ ΠΟΣΟ: Αν είναι Προ-93, εδώ θα πολλαπλασιαστεί ΜΟΝΟ ο basicSalary (+ δώρο Χριστουγέννων από 2027)
-        const pensionableEarnings = (basicSalary + monthlyAllowances) * monthsWorked + flatBonus2010_2011 + christmasBonus2027;
+        // ΤΕΛΙΚΟ ΠΟΣΟ: Αν είναι Προ-93, εδώ θα πολλαπλασιαστεί ΜΟΝΟ ο basicSalary
+        // Δώρο Χριστουγέννων 500€ από 1/12/2027 (και κάθε Δεκέμβριο): ΠΡΟ-93 και ΜΕΤΑ-93
+        let christmasBonus = 0;
+        if (year >= CHRISTMAS_BONUS_2027.startYear && lastMonth === 12 && firstMonth <= 12 && monthsWorked > 0) {
+            christmasBonus = CHRISTMAS_BONUS_2027.amount;
+        }
+        
+        const pensionableEarnings = (basicSalary + monthlyAllowances) * monthsWorked + flatBonus2010_2011 + christmasBonus;
         
         salaryHistory[year] = {
+            christmasBonus: christmasBonus,
             serviceYears: serviceYears,
             scale: scale,
             basicSalary: basicSalary,
@@ -10008,13 +10014,12 @@ function calculatePurchase20Earnings() {
             const childSelect = document.getElementById('children-count');
             mSalary = (childSelect && parseInt(childSelect.value) > 0) ? 1658 : 1588;
         } else if (yearlyVal > 5000) {
-            // Εξαιρούμε το Δώρο Χριστουγέννων των 500€ από το 2027+ ώστε να μην υπολογίζεται σε εξαγορές (π.χ. 20%)
-            const bonus2027ToExclude = (pYear >= PAYROLL_2027.startYear && yearlyVal >= (PAYROLL_2027.christmasBonus || 0))
-                ? (PAYROLL_2027.christmasBonus || 0)
-                : 0;
             // Αν είναι κανονικό ετήσιο (π.χ. 22656), το διαιρούμε με 12
             // για να βρούμε τον ΠΛΗΡΗ μισθό (Βασικός + Ιδ. Συνθήκες + Τέκνα)
-            mSalary = (yearlyVal - bonus2027ToExclude) / 12;
+            // Εξαιρούμε το Δώρο Χριστουγέννων (500€) από το 2027+ ώστε να μην υπολογίζεται στην εξαγορά 20%
+            const bonusToExclude = (pYear >= CHRISTMAS_BONUS_2027.startYear && yearlyVal >= CHRISTMAS_BONUS_2027.amount)
+                ? CHRISTMAS_BONUS_2027.amount : 0;
+            mSalary = (yearlyVal - bonusToExclude) / 12;
         } else {
             mSalary = yearlyVal;
         }
