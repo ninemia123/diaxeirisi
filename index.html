@@ -2483,6 +2483,42 @@ input[placeholder="ΗΗ/ΜΜ/ΕΕΕΕ"] {
                 <li><strong>Πατήστε τα κουμπιά υπολογισμού</strong> για να δείτε τα αποτελέσματα</li>
                 <li><strong>Αποθηκεύστε τα δεδομένα σας</strong> χρησιμοποιώντας τη λειτουργία εξαγωγής</li>
             </ul>
+<h4>ΝΟΜΟΘΕΤΙΚΟ ΙΣΤΟΡΙΚΟ (βασικοί μισθοί ΔΕ και βασικές αλλαγές)</h4>
+<details>
+<summary><strong>Πάτησε για να δεις τον πίνακα ανά περίοδο</strong></summary>
+<div id="leg-history" style="overflow-x:auto;margin-top:8px;"></div>
+<p style="font-size:0.85em;">Πηγή βασικών ΔΕ από το 2004: dipe.dra.sch.gr/thoidis/misthologia.php (Π. Θωίδης). Οι βασικοί αφορούν μόνο την κατηγορία ΔΕ. Οι άλλες κατηγορίες έχουν διαφορετικά ποσά.</p>
+</details>
+<script>
+(function(){
+const LEGISLATIVE_HISTORY = [
+{ period: "2002–2003", law: "(να συμπληρωθεί)", scale: "Δεν υπάρχουν στοιχεία στην πηγή. Να συμπληρωθούν από ΦΕΚ/ΓΛΚ.", affects: "Κύρια, επικουρική, ΜΤΠΥ, εφάπαξ (στήλη αποδοχών από 2002)" },
+{ period: "2004", law: "Ν. 3205/2003", scale: "18 κλιμάκια ανά 2 έτη: 690 € (κλ.18) έως 1.188 € (κλ.1)", affects: "Όλες οι υπολογισμοί" },
+{ period: "2005", law: "Ν. 3205/2003", scale: "715 € έως 1.232 €", affects: "Όλες" },
+{ period: "2006", law: "Ν. 3205/2003", scale: "736 € έως 1.273 €", affects: "Όλες" },
+{ period: "2007", law: "Ν. 3205/2003", scale: "762 € έως 1.319 €", affects: "Όλες" },
+{ period: "Έως 30/9/2008", law: "Ν. 3205/2003", scale: "814 € έως 1.385 €", affects: "Όλες" },
+{ period: "Έως 31/12/2008 και έτη 2009–2011", law: "Ν. 3205/2003", scale: "830 € έως 1.412 € (ίδιος πίνακας για 2009, 2010, 2011)", affects: "Όλες" },
+{ period: "Δώρα 2009–2012", law: "(να συμπληρωθεί ο νόμος)", scale: "14 μισθοί αναλογικά έως 2009. Σταθερό ποσό 1.000 € το 2010–2011. Καταργούνται από το 2012.", affects: "Κύρια (πίνακας αποδοχών) και ΕΦΑΠΑΞ (διαφορετική μεταχείριση)" },
+{ period: "2011–2015", law: "Ν. 4024/2011", scale: "Νέα δομή ΣΤ0 έως Β6 (βαθμοί και ΜΚ). Από 858 € (ΣΤ0) έως 1.688 € (Β6).", affects: "Όλες" },
+{ period: "2016–2023", law: "Ν. 4354/2015", scale: "13 κλιμάκια ανά 3 έτη: 858 € έως 1.578 €. Τα κλιμάκια ήταν παγωμένα 2015–2016, γι' αυτό έως 31/12/2026 το κλιμάκιο υπολογίζεται με −2 έτη.", affects: "Όλες" },
+{ period: "2024", law: "Ν. 4354/2015", scale: "928 € έως 1.648 €", affects: "Όλες" },
+{ period: "Από 04/2025", law: "Ν. 4354/2015", scale: "958 € έως 1.678 €", affects: "Όλες" },
+{ period: "Από 04/2026", law: "Ν. 4354/2015", scale: "998 € έως 1.718 €", affects: "Όλες" },
+{ period: "Από 1/1/2027", law: "Νέο μισθολόγιο", scale: "20 κλιμάκια ανά 2 έτη, +40 € σε κάθε κλιμάκιο. Συντελεστές βαθμού ΦΡ 1,03 (έως 10 έτη), ΥΠΡΧ 1,04 (10–28), ΑΡΧΦ 1,07 (από 28). Δεν αφαιρούνται πλέον 2 έτη. Επικίνδυνο/ιδιαίτερων συνθηκών: άγαμος 180 €, έγγαμος 250 €, με τέκνα 310 €.", affects: "Κύρια σύνταξη και καρτέλα ΕΙΔΙΚΟ" },
+{ period: "ΕΙΔΙΚΟ έως 31/3/2027", law: "Ειδικό μισθολόγιο", scale: "Πίνακες Γ και Δ όπως στην καρτέλα (Δ: συντελεστής 1,02 και +40 €).", affects: "Καρτέλα ΕΙΔΙΚΟ ΜΙΣΘΟΛΟΓΙΟ" },
+{ period: "ΕΙΔΙΚΟ από 1/4/2027", law: "Ειδικό μισθολόγιο", scale: "+40 € στον βασικό κάθε κλιμακίου, πριν πολλαπλασιαστεί με τον συντελεστή (Γ: ΦΡ/ΥΠΡΧ/ΑΡΧΦ, Δ: 1,02).", affects: "Καρτέλα ΕΙΔΙΚΟ ΜΙΣΘΟΛΟΓΙΟ (επιλογή «Περίοδος»)" }
+];
+const el = document.getElementById('leg-history');
+if (!el) return;
+el.innerHTML = '<table style="border-collapse:collapse;width:100%;font-size:0.9em;"><thead><tr>' +
+['Περίοδος','Νόμος','Τι ισχύει','Πού επηρεάζει'].map(h => '<th style="border:1px solid #999;padding:4px;text-align:left;">'+h+'</th>').join('') +
+'</tr></thead><tbody>' +
+LEGISLATIVE_HISTORY.map(r => '<tr>' + [r.period,r.law,r.scale,r.affects].map(c => '<td style="border:1px solid #999;padding:4px;vertical-align:top;">'+c+'</td>').join('') + '</tr>').join('') +
+'</tbody></table>';
+})();
+</script>
+
 
           <H4>ΟΔΗΓΙΕΣ ΑΝΑΛΥΤΙΚΕΣ ΓΙΑ ΚΑΘΕ ΚΑΡΤΕΛΑ<H4>
 
@@ -3322,6 +3358,13 @@ https://www.opengov.gr/ypes/?p=8739<p>
                 <div class="em-coeff-box" style="flex:2 1 180px;">
                     <label for="em-scaleSelect">📌 Επιλογή κλιμακίου</label>
                     <select id="em-scaleSelect"></select>
+                </div>
+                <div class="em-coeff-box" style="flex:1.6;">
+                    <label for="em-salaryPeriod">Περίοδος</label>
+                    <select id="em-salaryPeriod">
+                        <option value="p1" selected>Έως 31/3/2027</option>
+                        <option value="p2">Από 1/4/2027 (+40 €)</option>
+                    </select>
                 </div>
                 <div class="em-coeff-box" style="flex:1.6;">
                     <label for="em-salaryCat">Μισθολόγιο</label>
@@ -11205,6 +11248,18 @@ document.addEventListener('DOMContentLoaded', function() {
         1:1162, 2:1223, 3:1259, 4:1296, 5:1333, 6:1372, 7:1412, 8:1453, 9:1496, 10:1538,
         11:1584, 12:1630, 13:1678, 14:1727, 15:1777, 16:1830, 17:1883, 18:1938, 19:1995, 20:2054
     };
+    // Περίοδοι μισθολογίου: από 1/4/2027 προστίθενται +40 € στον βασικό ΠΡΙΝ τον συντελεστή (Γ: συντελεστής βαθμού, Δ: 1,02).
+    // Η περίοδος p1 (έως 31/3/2027) μένει όπως ήταν. Όταν αλλάξουν τα ποσά, αλλάζει μόνο αυτός ο πίνακας.
+    const salaryPeriodAdd = { p1: 0, p2: 40 };
+    // Βασικός κλιμακίου Δ ΠΡΙΝ τον συντελεστή 1,02 και το επίδομα +40 € (προκύπτει από τον πίνακα salaryScaleDelta). Κλ.20: 2014/1,02.
+    const salaryScaleDeltaBase = {1:1100,2:1160,3:1195,4:1231,5:1268,6:1306,7:1345,8:1385,9:1427,10:1469,11:1514,12:1559,13:1606,14:1654,15:1703,16:1755,17:1807,18:1861,19:1917,20:1974.5};
+    function getSalaryPeriod() { const el = $('salaryPeriod'); return el && salaryPeriodAdd[el.value] !== undefined ? el.value : 'p1'; }
+    function getScaleAmount(item, isD) {
+        const period = getSalaryPeriod();
+        if (!isD) return item.amount + salaryPeriodAdd[period];
+        if (period === 'p1') return salaryScaleDelta[item.scale];
+        return Math.round((salaryScaleDeltaBase[item.scale] + salaryPeriodAdd[period]) * 1.02) + 40;
+    }
     let earlyService = false;
 
     function populateScaleSelect() {
@@ -11215,7 +11270,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const prevScale = opt ? opt.dataset.scale : undefined;
         select.innerHTML = '<option value="">-- Επιλογή --</option>' + salaryScale.map(item => {
             const useD = isD;
-            const amt = useD ? salaryScaleDelta[item.scale] : item.amount;
+            const amt = getScaleAmount(item, useD);
             return `<option value="${amt}" data-scale="${item.scale}">Κλ.${item.scale} (${item.years}) ${amt} €${useD ? ' Δ' : ''}</option>`;
         }).join('');
         for (const o of select.options) if (o.dataset.scale === prevScale) { select.value = o.value; break; }
@@ -11231,7 +11286,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function populateTables() {
         const tbody = $('salaryScaleTable');
         if (!tbody) return;
-        tbody.innerHTML = salaryScale.map(item => `<tr><td>${item.scale}</td><td>${item.years}</td><td>${item.amount.toFixed(2)} €</td><td>${salaryScaleDelta[item.scale] ? salaryScaleDelta[item.scale].toFixed(2) + ' €' : '—'}</td></tr>`).join('');
+        tbody.innerHTML = salaryScale.map(item => `<tr><td>${item.scale}</td><td>${item.years}</td><td>${getScaleAmount(item, false).toFixed(2)} €</td><td>${getScaleAmount(item, true).toFixed(2)} €</td></tr>`).join('');
         populateScaleSelect();
     }
 
@@ -11449,13 +11504,14 @@ document.addEventListener('DOMContentLoaded', function() {
         $('tabInstructions').addEventListener('click', () => openSubTab('instructions'));
         $('somataStatus').addEventListener('change', updateSomataBonus);
 
-        const ids = ['dangerousBonus','idsynBonus','deltaBonus','childrenBonus','borderBonus','numChildrenSelect','ageGroup','input-pouf','scaleSelect','coefSelect','salaryCat','nightCount','penhmeroCount','penhmeroValue','pre1993Select','tameioAllilov','kladYgeias'];
+        const ids = ['dangerousBonus','idsynBonus','deltaBonus','childrenBonus','borderBonus','numChildrenSelect','ageGroup','input-pouf','scaleSelect','coefSelect','salaryCat','salaryPeriod','nightCount','penhmeroCount','penhmeroValue','pre1993Select','tameioAllilov','kladYgeias'];
         ids.forEach(id => {
             const el = $(id);
             if (!el) return;
             const handler = (e) => {
                 if (e.target.id === 'em-salaryCat') populateScaleSelect();
-                if (['em-scaleSelect','em-coefSelect','em-salaryCat'].includes(e.target.id)) updateBasicSalary();
+                if (e.target.id === 'em-salaryPeriod') populateTables();
+                if (['em-scaleSelect','em-coefSelect','em-salaryCat','em-salaryPeriod'].includes(e.target.id)) updateBasicSalary();
                 else calculateAll();
             };
             el.addEventListener('input', handler);
