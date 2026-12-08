@@ -6181,9 +6181,15 @@ function calculatePensionableSalary() {
             // Για επικουρική & ΜΤΠΥ: χωρίς το ΝΕΟ ΕΠΙΔΟΜΑ (μετράει μόνο στην κύρια σύνταξη)
             const supplBase = getEarningsExNewAllowance(year, yearlyAmountFromTable);
             if (purchaseMonths20 > 0 && year === purchaseYear20) {
-                const monthsInTable = (year === selectedYear) ? (actualMonths % 12 || 12) : 12;
-                const cleanAmount = (supplBase / (monthsInTable + purchaseMonths20)) * monthsInTable;
-                totalAdjustedSuppl += (cleanAmount * dtk);
+                const recordedPurchase = getPurchaseAmountInTable(year);
+                if (recordedPurchase !== null && recordedPurchase > 0) {
+                    // ακριβής αφαίρεση του ποσού εξαγοράς που μπήκε στον πίνακα
+                    totalAdjustedSuppl += (getEarningsExNewAllowance(year, Math.max(0, yearlyAmountFromTable - recordedPurchase)) * dtk);
+                } else {
+                    const monthsInTable = (year === selectedYear) ? (actualMonths % 12 || 12) : 12;
+                    const cleanAmount = (supplBase / (monthsInTable + purchaseMonths20)) * monthsInTable;
+                    totalAdjustedSuppl += (cleanAmount * dtk);
+                }
             } else {
                 totalAdjustedSuppl += (supplBase * dtk);
             }
@@ -6472,7 +6478,12 @@ function autoFillSupplementaryFromPensionTable() {
         for (let year = 2002; year <= 2014; year++) {
             const earningsInput = document.getElementById(`earnings-${year}`);
             if (earningsInput) {
-                const earnings = getEarningsExNewAllowance(year, parseFloat(earningsInput.value) || 0);
+                let earnings = getEarningsExNewAllowance(year, parseFloat(earningsInput.value) || 0);
+                // Η εξαγορά 20% μετράει ΜΟΝΟ στην κύρια σύνταξη: αφαιρείται ακριβώς το ποσό που μπήκε στον πίνακα
+                const recordedPurchase = getPurchaseAmountInTable(year);
+                if (recordedPurchase !== null && recordedPurchase > 0) {
+                    earnings = Math.max(0, earnings - recordedPurchase);
+                }
                 const dtkProductUpTo2013 = getDtkProduct(year, 2013);
                 const value = earnings * dtkProductUpTo2013;
                 totalAdjusted += value;
@@ -6581,6 +6592,7 @@ function autoFillContributionsFromPensionTable() {
         }
 
         // Υπολογισμός εισφορών 2015-2035 (6% επί των αναπροσαρμοσμένων αποδοχών)
+        let removedPurchaseAmount = 0;
         for (let year = 2015; year <= 2040; year++) {
             const earningsInput = document.getElementById(`earnings-${year}`);
             
@@ -6589,7 +6601,11 @@ function autoFillContributionsFromPensionTable() {
                 
                 // ΑΝ ΕΙΝΑΙ ΤΟ ΕΤΟΣ ΕΞΑΓΟΡΑΣ, ΑΦΑΙΡΟΥΜΕ ΤΟ ΠΟΣΟ
                 if (purchaseMonths20 > 0 && year === purchaseYear20) {
-                    const purchaseAmount = monthlySalaryForPurchase * purchaseMonths20;
+                    const recordedPurchase = getPurchaseAmountInTable(year);
+                    const purchaseAmount = (recordedPurchase !== null && recordedPurchase > 0)
+                        ? recordedPurchase
+                        : monthlySalaryForPurchase * purchaseMonths20;
+                    removedPurchaseAmount = purchaseAmount;
                     yearlyEarnings = Math.max(0, yearlyEarnings - purchaseAmount);
                 }
                 
@@ -6629,7 +6645,7 @@ function autoFillContributionsFromPensionTable() {
         `;
         
         if (purchaseMonths20 > 0) {
-            infoHTML += `<p><small style="color: #d32f2f;">✨ Αφαιρέθηκαν ${purchaseMonths20} μήνες εξαγοράς 20% (${(monthlySalaryForPurchase * purchaseMonths20).toFixed(2)}€) από το έτος ${purchaseYear20}</small></p>`;
+            infoHTML += `<p><small style="color: #d32f2f;">✨ Αφαιρέθηκαν ${purchaseMonths20} μήνες εξαγοράς 20% (${(removedPurchaseAmount || monthlySalaryForPurchase * purchaseMonths20).toFixed(2)}€) από το έτος ${purchaseYear20}</small></p>`;
         }
         
         infoDiv.innerHTML = infoHTML;
@@ -7607,6 +7623,20 @@ function autoFillEfapaxYears(force) {
 }
 
 // Αποδοχές έτους ΧΩΡΙΣ το νέο επίδομα (για επικουρική, ΜΤΠΥ, ΕΦΑΠΑΞ)
+// Ποσό εξαγοράς 20% που ΜΠΗΚΕ πράγματι στον πίνακα συντάξιμων αποδοχών του έτους `year`.
+// Επιστρέφει 0 αν δεν υπάρχει εξαγορά για το έτος, ή null αν δεν είναι γνωστό (τότε ισχύει ο παλιός υπολογισμός).
+function getPurchaseAmountInTable(year) {
+    const months = parseInt((document.getElementById('purchase-months-20') || {}).value) || 0;
+    const pYear = parseInt((document.getElementById('purchase-year-20') || {}).value) || 0;
+    if (months <= 0 || year !== pYear) return 0;
+    let rec = window.purchaseAddedToTable;
+    if (!rec) {
+        try { rec = JSON.parse(localStorage.getItem('purchaseAddedToTable') || 'null'); } catch (e) { rec = null; }
+    }
+    if (rec && rec.year === pYear && rec.months === months && rec.amount > 0) return rec.amount;
+    return null;
+}
+
 function getEarningsExNewAllowance(year, value) {
     const x = parseFloat((window.newAllowanceByYear || {})[String(year)]) || 0;
     if (!x) return value;
@@ -9160,45 +9190,30 @@ function updateSingleEfapaxYear(year, value) {
     }
 }
 
-// ΒΑΣΙΚΗ ΑΡΧΗ:
-// 1) Διαβάζουμε τις αποδοχές από τον πίνακα κύριας σύνταξης, ώστε να διατηρούνται
-//    οι νόμιμες/χειροκίνητες διορθώσεις, όπως η «Αφαίρεση μηνών επιδομάτων» του 2024.
-// 2) Αφαιρούμε ΜΟΝΟ το ποσό εξαγοράς 20% που έχει προστεθεί στο συγκεκριμένο έτος.
-// Έτσι το εφάπαξ δεν επηρεάζεται από την εξαγορά, αλλά συνεχίζει να λαμβάνει
-// υπόψη τις αφαιρέσεις επιδομάτων που υπήρχαν ήδη στο αρχικό πρόγραμμα.
-function getEfapaxBaseEarnings(year) {
-    const earningsInput = document.getElementById(`earnings-${year}`);
-    if (!earningsInput || !earningsInput.value) return 0;
-
-    let earnings = getEarningsExNewAllowance(year, parseFloat(earningsInput.value) || 0);
-
-    // Αφαιρούμε από τη βάση εφάπαξ ΑΚΡΙΒΩΣ το ποσό που προστέθηκε
-    // στον πίνακα κύριας σύνταξης κατά την εξαγορά 20%.
-    // Δεν ξαναϋπολογίζουμε μηνιαίο μισθό εδώ, γιατί μπορεί να διαφέρει
-    // από το ποσό που πράγματι προστέθηκε (π.χ. δώρα/επιδόματα/έτος).
-    let purchaseExclusion = window.__purchase20EfapaxExclusion || null;
-    if (!purchaseExclusion) {
-        try {
-            purchaseExclusion = JSON.parse(localStorage.getItem('efapaxPurchase20Exclusion') || 'null');
-            window.__purchase20EfapaxExclusion = purchaseExclusion;
-        } catch (e) { purchaseExclusion = null; }
-    }
-    if (purchaseExclusion && year === purchaseExclusion.year && purchaseExclusion.amount > 0) {
-        earnings = Math.max(0, earnings - purchaseExclusion.amount);
-    }
-
-    return earnings;
-}
-
 // Υπολογισμός εισφορών μετά το 2014
 function calculateAndTransferPost2014Contributions() {
     let totalContributions = 0;
     let totalContributionsRaw = 0; // Έλεγχος: χωρίς δείκτες g
     const exitYearForG = getEfapaxExitYear();
+    
     for (let year = 2014; year <= 2040; year++) {
-        // Διατηρεί τις αφαιρέσεις επιδομάτων και εξαιρεί μόνο την εξαγορά 20%.
-        const earnings = getEfapaxBaseEarnings(year);
-        if (earnings > 0) {
+        const earningsInput = document.getElementById(`earnings-${year}`);
+        if (earningsInput && earningsInput.value) {
+            let earnings = getEarningsExNewAllowance(year, parseFloat(earningsInput.value) || 0);
+            
+            // Έλεγχος για εξαγορά 20% (αν χρειάζεται)
+            const purchaseYear20 = parseInt(document.getElementById('purchase-year-20').value) || 0;
+            const purchaseMonths20 = parseInt(document.getElementById('purchase-months-20').value) || 0;
+            
+            if (purchaseMonths20 > 0 && year === purchaseYear20) {
+                const recordedPurchase = getPurchaseAmountInTable(year);
+                const purchaseAmount = (recordedPurchase !== null && recordedPurchase > 0)
+                    ? recordedPurchase
+                    : (calculatePurchase20Earnings().earnings || 0);
+                earnings = Math.max(0, earnings - purchaseAmount);
+            }
+            
+            // Πολλαπλασιασμός με το γινόμενο των δεικτών g από το έτος μέχρι το Έτος Εξόδου
             const gProduct = safeGFactorProduct(year, exitYearForG);
             totalContributionsRaw += earnings * 0.04;
             totalContributions += earnings * 0.04 * gProduct;
@@ -9594,19 +9609,11 @@ function transferToPensionTableWithPurchase(salaryData) {
     });
     
     // ΤΩΡΑ ΠΡΟΣΘΕΤΟΥΜΕ ΤΙΣ ΑΠΟΔΟΧΕΣ ΑΠΟ ΕΞΑΓΟΡΑ 20%
+    // Η εξαγορά μετράει ΜΟΝΟ στην κύρια σύνταξη: καταγράφουμε ΑΚΡΙΒΩΣ πόσο μπήκε στον πίνακα,
+    // ώστε εφάπαξ / επικουρική / ΜΤΠΥ να το αφαιρούν ολόκληρο (βλ. getPurchaseAmountInTable).
+    window.purchaseAddedToTable = null;
+    try { localStorage.removeItem('purchaseAddedToTable'); } catch (e) {}
     const purchaseData = calculatePurchase20Earnings();
-    // Κρατάμε το ΑΚΡΙΒΕΣ ποσό που προστέθηκε στην κύρια σύνταξη,
-    // ώστε το εφάπαξ να το εξαιρεί χωρίς δεύτερο, διαφορετικό υπολογισμό.
-    window.__purchase20EfapaxExclusion = (purchaseData.earnings > 0)
-        ? { year: purchaseData.year, amount: purchaseData.earnings }
-        : null;
-    try {
-        if (window.__purchase20EfapaxExclusion) {
-            localStorage.setItem('efapaxPurchase20Exclusion', JSON.stringify(window.__purchase20EfapaxExclusion));
-        } else {
-            localStorage.removeItem('efapaxPurchase20Exclusion');
-        }
-    } catch (e) {}
     if (purchaseData.earnings > 0) {
         const purchaseYear = purchaseData.year;
         const purchaseEarnings = purchaseData.earnings;
@@ -9621,7 +9628,12 @@ function transferToPensionTableWithPurchase(salaryData) {
             earningsInput.value = newEarnings.toFixed(2);
             earningsData[purchaseYear] = newEarnings.toFixed(2);
             
-            
+            window.purchaseAddedToTable = {
+                year: purchaseYear,
+                months: parseInt(document.getElementById('purchase-months-20').value) || 0,
+                amount: purchaseEarnings
+            };
+            try { localStorage.setItem('purchaseAddedToTable', JSON.stringify(window.purchaseAddedToTable)); } catch (e) {}
         }
     }
     
@@ -10056,38 +10068,66 @@ function fixDisplayOnly() {
 
 // ΔΙΟΡΘΩΜΕΝΗ ΣΥΝΑΡΤΗΣΗ ΜΕΤΑΦΟΡΑΣ (ΜΕ ΑΦΑΙΡΕΣΗ ΕΞΑΓΟΡΑΣ)
 function transferPensionToEfapaxDataWithDeduction() {
+    
+    
     try {
-        // Αποδοχές εφάπαξ από τον πίνακα, με διατήρηση των αφαιρέσεων επιδομάτων
-        // και εξαίρεση μόνο της εξαγοράς 20%.
-
-        // 1. ΜΕΤΑΦΟΡΑ ΕΤΩΝ 2009-2013
+        // 1. ΥΠΟΛΟΓΙΣΜΟΣ ΕΞΑΓΟΡΑΣ
+        const purchaseMonths20 = parseInt(document.getElementById('purchase-months-20').value) || 0;
+        const purchaseYear20 = parseInt(document.getElementById('purchase-year-20').value) || 0;
+        let purchaseAmount20 = 0;
+        
+        if (purchaseMonths20 > 0) {
+            // Αφαιρούμε ΑΚΡΙΒΩΣ το ποσό που μπήκε στον πίνακα της κύριας σύνταξης (η εξαγορά δεν επηρεάζει το εφάπαξ)
+            const recordedPurchase = getPurchaseAmountInTable(purchaseYear20);
+            if (recordedPurchase !== null && recordedPurchase > 0) {
+                purchaseAmount20 = recordedPurchase;
+            } else {
+                // Δεν υπάρχει καταγραφή (π.χ. χειροκίνητος πίνακας): παλιός υπολογισμός
+                const monthlySalary = calculateMonthlySalaryForYear(purchaseYear20);
+                purchaseAmount20 = monthlySalary * purchaseMonths20;
+            }
+        }
+        
+        // 2. ΜΕΤΑΦΟΡΑ ΕΤΩΝ 2009-2013
         const years = [2009, 2010, 2011, 2012, 2013];
+        
         years.forEach(year => {
+            const pensionInput = document.getElementById(`earnings-${year}`);
             const efapaxInput = document.getElementById(`earnings${year}`);
-            if (!efapaxInput) return;
-
-            let value = getEfapaxBaseEarnings(year);
-            if (value <= 0) {
-                efapaxInput.value = '';
-                return;
+            
+            if (pensionInput && efapaxInput && pensionInput.value) {
+                let value = getEarningsExNewAllowance(year, parseFloat(pensionInput.value) || 0);
+                
+                // ΑΦΑΙΡΕΣΗ ΕΞΑΓΟΡΑΣ
+                if (year === purchaseYear20 && purchaseAmount20 > 0) {
+                    value = Math.max(0, value - purchaseAmount20);
+                }
+                
+                // ΚΑΝΟΝΑΣ ΔΩΡΩΝ: 2009 αναλογικά (14->12), 2010-2011 σταθερά -1.000€, 2012-2013 καμία αλλαγή
+                if (year === 2009) {
+                    value = (value / 14) * 12;
+                } else if (year === 2010 || year === 2011) {
+                    value = Math.max(0, value - 1000);
+                }
+                
+                efapaxInput.value = value.toFixed(2);
             }
-
-            // ΚΑΝΟΝΑΣ ΔΩΡΩΝ: 2009 αναλογικά (14->12), 2010-2011 σταθερά -1.000€
-            if (year === 2009) {
-                value = (value / 14) * 12;
-            } else if (year === 2010 || year === 2011) {
-                value = Math.max(0, value - 1000);
-            }
-            efapaxInput.value = value.toFixed(2);
         });
-
-        // 2. ΕΙΣΦΟΡΕΣ ΜΕΤΑ 2014 — χωρίς καμία αφαίρεση/προσθήκη εξαγοράς
+        
+        // 3. ΕΙΣΦΟΡΕΣ ΜΕΤΑ 2014
         let totalContributions = 0;
-        let totalContributionsRaw = 0;
+        let totalContributionsRaw = 0; // Έλεγχος: χωρίς δείκτες g
         const exitYearForG = getEfapaxExitYear();
-        for (let year = 2014; year <= 2040; year++) {
-            const earnings = getEfapaxBaseEarnings(year);
-            if (earnings > 0) {
+       for (let year = 2014; year <= 2040; year++) {
+            const earningsInput = document.getElementById(`earnings-${year}`);
+            if (earningsInput && earningsInput.value) {
+                let earnings = getEarningsExNewAllowance(year, parseFloat(earningsInput.value) || 0);
+                
+                if (year === purchaseYear20 && purchaseAmount20 > 0) {
+                    earnings = Math.max(0, earnings - purchaseAmount20);
+                }
+                
+                // Πολλαπλασιασμός με το γινόμενο των δεικτών g από το έτος μέχρι το Έτος Εξόδου
                 const gProduct = safeGFactorProduct(year, exitYearForG);
                 totalContributionsRaw += earnings * 0.04;
                 totalContributions += earnings * 0.04 * gProduct;
@@ -10100,14 +10140,20 @@ function transferPensionToEfapaxDataWithDeduction() {
         if (exitYearDisplay) exitYearDisplay.textContent = exitYearForG;
         if (rawTotalDisplay) rawTotalDisplay.textContent = totalContributionsRaw.toFixed(2);
         if (adjustedTotalDisplay) adjustedTotalDisplay.textContent = totalContributions.toFixed(2);
-
-        const contributionsInput = document.getElementById('totalContributions2014');
-        if (contributionsInput) contributionsInput.value = totalContributions.toFixed(2);
-
-        if (typeof calculateEfapax === 'function') calculateEfapax();
-        alert('✅ Μεταφορά ολοκληρώθηκε! Η εξαγορά 20% δεν συμμετέχει στον υπολογισμό του εφάπαξ.');
+        
+        document.getElementById('totalContributions2014').value = totalContributions.toFixed(2);
+        
+        // 4. ΕΠΑΝΥΠΟΛΟΓΙΣΜΟΣ
+        if (typeof calculateEfapax === 'function') {
+            calculateEfapax();
+        }
+        
+        alert("✅ Μεταφορά ολοκληρώθηκε!" + 
+              (purchaseAmount20 > 0 ? 
+               `\nΑφαιρέθηκε εξαγορά: ${purchaseAmount20.toFixed(2)}€ από ${purchaseYear20}` : ""));
+        
     } catch (error) {
-        alert('❌ Σφάλμα: ' + error.message);
+        alert("❌ Σφάλμα: " + error.message);
     }
 }
 
