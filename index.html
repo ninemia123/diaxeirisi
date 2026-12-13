@@ -3348,6 +3348,13 @@ https://www.opengov.gr/ypes/?p=8739<p>
                     <option value="yes">Ναι</option>
                 </select>
             </div>
+            <div class="em-extra-ded-item">
+                <label for="em-buybackEnable">Εξαγορά μαχίμων ετών (20% επί πενθημέρου)</label>
+                <select id="em-buybackEnable">
+                    <option value="no">Όχι</option>
+                    <option value="yes">Ναι</option>
+                </select>
+            </div>
             <div style="font-size:0.85rem; color:#4a2e7a; margin-top:0.5rem; font-style:italic;">
                 * Ισχύουν για όλους (προ και μετά 1993)
             </div>
@@ -3572,6 +3579,8 @@ https://www.opengov.gr/ypes/?p=8739<p>
             <h4>🔹 Νέες επιλογές κρατήσεων</h4>
             <p><strong>Ταμείο Αλληλοβοήθειας:</strong> σταθερή κράτηση 5,83€ από τα μηνιαία μεικτά.<br>
             <strong>Κλάδος Υγείας 1,5%:</strong> επιπλέον ποσοστιαία κράτηση στο σύνολο των μεικτών.</p>
+            <h4>🔹 Εξαγορά Μαχίμων Ετών</h4>
+            <p>Στις «Επιπλέον Κρατήσεις» επιλέξτε «Ναι». Η μηνιαία κράτηση υπολογίζεται από την «Τιμή μονάδας» του Πενθήμερου: 52 × πενθήμερο × 20% / 12 (με 46 € = 39,87 €). Αφαιρείται από τα μεικτά πριν τον φόρο, όπως οι άλλες επιπλέον κρατήσεις. Όταν αλλάξει το πενθήμερο (π.χ. 60 €), αλλάζετε μόνο την τιμή του.</p>
             <h4>🔹 Νυχτερινά / Πενθήμερα</h4>
             <p><strong>Νυχτερινά:</strong> Ο χρήστης εισάγει αριθμό νυχτών (π.χ. 2). Αυτό πολλαπλασιάζεται με 8 ώρες και στη συνέχεια με 3,3€/ώρα. Από το μεικτό ποσό αφαιρείται 2% Εισφορά Αλληλεγγύης και 2% ΜΤΠΥ, και από το υπόλοιπο υπολογίζεται φόρος 20% για να προκύψει το καθαρό.<br>
             <strong>Πενθήμερα:</strong> Από το μεικτό ποσό αφαιρείται 2% Εισφορά Αλληλεγγύης και 2% ΜΤΠΥ, και από το υπόλοιπο υπολογίζεται φόρος 20% για το καθαρό.</p>
@@ -11370,6 +11379,8 @@ document.addEventListener('DOMContentLoaded', function() {
         let extraDeductions = 0;
         if (tameioAllilov) extraDeductions += 5.83;
         if (kladYgeias) extraDeductions += totalGross * 0.015;
+        const buyback = buybackMonthly();
+        extraDeductions += buyback;
 
         const totalDeductions = basicDeductions + bonusDeductions + extraDeductions;
         const monthlyPreTax = totalGross - totalDeductions;
@@ -11421,8 +11432,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 `;
             }
 
-            if (tameioAllilov || kladYgeias) {
+            if (tameioAllilov || kladYgeias || buyback > 0) {
                 detailsHtml += `<tr><th colspan="2" style="background:#e1d7f0">Επιπλέον Κρατήσεις</th></tr>`;
+                if (buyback > 0) detailsHtml += `<tr><td>Εξαγορά μαχίμων ετών (20%×52×πενθήμερο/12)</td><td>${formatMoney(buyback)}</td></tr>`;
                 if (tameioAllilov) detailsHtml += `<tr><td>Ταμείο Αλληλοβοήθειας</td><td>${formatMoney(5.83)}</td></tr>`;
                 if (kladYgeias) detailsHtml += `<tr><td>Κλάδος Υγείας (1,5%)</td><td>${formatMoney(totalGross*0.015)}</td></tr>`;
             }
@@ -11440,6 +11452,14 @@ document.addEventListener('DOMContentLoaded', function() {
             tbody.innerHTML = detailsHtml;
         }
         calculateExtras();
+    }
+
+    // Εξαγορά μαχίμων ετών: 20% × 52 × πενθήμερο / 12 (η τιμή παίρνεται από το πεδίο «Πενθήμερα — Τιμή μονάδας»)
+    function buybackMonthly() {
+        const el = $('buybackEnable');
+        if (!el || el.value !== 'yes') return 0;
+        const rate = parseFloat($('penhmeroValue').value) || 0;
+        return Math.round((52 * rate * 0.20 / 12 + Number.EPSILON) * 100) / 100;
     }
 
     function updateBasicSalary() {
@@ -11523,6 +11543,12 @@ document.addEventListener('DOMContentLoaded', function() {
             };
             el.addEventListener('input', handler);
             el.addEventListener('change', handler);
+        });
+        ['buybackEnable','penhmeroValue'].forEach(id => {
+            const el = $(id);
+            if (!el) return;
+            el.addEventListener('input', calculateAll);
+            el.addEventListener('change', calculateAll);
         });
         updateBasicSalary();
     }
