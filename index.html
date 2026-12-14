@@ -3335,13 +3335,6 @@ https://www.opengov.gr/ypes/?p=8739<p>
         <div class="em-extra-ded-box">
             <h4 style="margin-top:0; margin-bottom:0.8rem; color:#4a2e7a;">➕ Επιπλέον Κρατήσεις</h4>
             <div class="em-extra-ded-item">
-                <label for="em-tameioAllilov">Ταμείο Αλληλοβοήθειας (5,83€)</label>
-                <select id="em-tameioAllilov">
-                    <option value="no">Όχι</option>
-                    <option value="yes">Ναι</option>
-                </select>
-            </div>
-            <div class="em-extra-ded-item">
                 <label for="em-kladYgeias">Κλάδος Υγείας (1,5%)</label>
                 <select id="em-kladYgeias">
                     <option value="no">Όχι</option>
@@ -3577,8 +3570,7 @@ https://www.opengov.gr/ypes/?p=8739<p>
             <h4>🔹 Προ 1993</h4>
             <p>Η επιλογή "Προ 1993" εφαρμόζει μειωμένες κρατήσεις στα επιδόματα (συμπεριλαμβανομένου και του νέου Παραμεθορίου): μόνο Υγειονομική (2,05%), Ανεργία (2%) και ΜΤΠΥ (1%). Ο βασικός μισθός κρατάει τις κανονικές κρατήσεις.</p>
             <h4>🔹 Νέες επιλογές κρατήσεων</h4>
-            <p><strong>Ταμείο Αλληλοβοήθειας:</strong> σταθερή κράτηση 5,83€ από τα μηνιαία μεικτά.<br>
-            <strong>Κλάδος Υγείας 1,5%:</strong> επιπλέον ποσοστιαία κράτηση στο σύνολο των μεικτών.</p>
+            <p><strong>Κλάδος Υγείας 1,5%:</strong> επιπλέον ποσοστιαία κράτηση στο σύνολο των μεικτών.</p>
             <h4>🔹 Εξαγορά Μαχίμων Ετών</h4>
             <p>Στις «Επιπλέον Κρατήσεις» επιλέξτε «Ναι». Η μηνιαία κράτηση υπολογίζεται από την «Τιμή μονάδας» του Πενθήμερου: 52 × πενθήμερο × 20% / 12 (με 46 € = 39,87 €). Αφαιρείται από τα μεικτά πριν τον φόρο, όπως οι άλλες επιπλέον κρατήσεις. Όταν αλλάξει το πενθήμερο (π.χ. 60 €), αλλάζετε μόνο την τιμή του.</p>
             <h4>🔹 Νυχτερινά / Πενθήμερα</h4>
@@ -11367,7 +11359,6 @@ document.addEventListener('DOMContentLoaded', function() {
         const pouf = parseFloat($('input-pouf').value) || 0;
         const pre1993 = $('pre1993Select').value === 'yes';
 
-        const tameioAllilov = $('tameioAllilov').value === 'yes';
         const kladYgeias = $('kladYgeias').value === 'yes';
 
         const totalBonuses = dang + ids + kidBonus + borderBonus;
@@ -11377,7 +11368,6 @@ document.addEventListener('DOMContentLoaded', function() {
         const bonusDeductions = pre1993 ? totalBonuses * 0.0505 : totalBonuses * 0.2222;
 
         let extraDeductions = 0;
-        if (tameioAllilov) extraDeductions += 5.83;
         if (kladYgeias) extraDeductions += totalGross * 0.015;
         const buyback = buybackMonthly();
         extraDeductions += buyback;
@@ -11432,10 +11422,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 `;
             }
 
-            if (tameioAllilov || kladYgeias || buyback > 0) {
+            if (kladYgeias || buyback > 0) {
                 detailsHtml += `<tr><th colspan="2" style="background:#e1d7f0">Επιπλέον Κρατήσεις</th></tr>`;
                 if (buyback > 0) detailsHtml += `<tr><td>Εξαγορά μαχίμων ετών (20%×52×πενθήμερο/12)</td><td>${formatMoney(buyback)}</td></tr>`;
-                if (tameioAllilov) detailsHtml += `<tr><td>Ταμείο Αλληλοβοήθειας</td><td>${formatMoney(5.83)}</td></tr>`;
                 if (kladYgeias) detailsHtml += `<tr><td>Κλάδος Υγείας (1,5%)</td><td>${formatMoney(totalGross*0.015)}</td></tr>`;
             }
 
@@ -11531,7 +11520,7 @@ document.addEventListener('DOMContentLoaded', function() {
         $('tabInstructions').addEventListener('click', () => openSubTab('instructions'));
         $('somataStatus').addEventListener('change', updateSomataBonus);
 
-        const ids = ['dangerousBonus','idsynBonus','deltaBonus','childrenBonus','borderBonus','numChildrenSelect','ageGroup','input-pouf','scaleSelect','coefSelect','salaryCat','salaryPeriod','nightCount','penhmeroCount','penhmeroValue','pre1993Select','tameioAllilov','kladYgeias'];
+        const ids = ['dangerousBonus','idsynBonus','deltaBonus','childrenBonus','borderBonus','numChildrenSelect','ageGroup','input-pouf','scaleSelect','coefSelect','salaryCat','salaryPeriod','nightCount','penhmeroCount','penhmeroValue','pre1993Select','kladYgeias'];
         ids.forEach(id => {
             const el = $(id);
             if (!el) return;
