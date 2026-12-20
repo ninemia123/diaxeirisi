@@ -2439,6 +2439,16 @@ input[placeholder="ΗΗ/ΜΜ/ΕΕΕΕ"] {
     font-family: monospace;
 }
 </style>
+
+    <!-- PWA: εγκατάσταση ως εφαρμογή -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#2c5530">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ΦΡΟΥΡΑ">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 </head>
 <body>
     <header>
@@ -11547,5 +11557,52 @@ document.addEventListener('DOMContentLoaded', function() {
 })();
 </script>
 
+
+<!-- PWA: κουμπί εγκατάστασης -->
+<div id="pwa-install" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#2c5530;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 4px 20px rgba(0,0,0,.35);font-family:inherit;">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <div style="flex:1;min-width:180px;"><strong>Εγκατάσταση ΦΡΟΥΡΑ</strong><br><small id="pwa-install-text">Βάλτε την ως εφαρμογή στην αρχική οθόνη, για άνοιγμα χωρίς browser και χρήση εκτός σύνδεσης.</small></div>
+    <button id="pwa-install-btn" type="button" style="background:#fff;color:#2c5530;border:none;border-radius:8px;padding:10px 14px;font-weight:bold;cursor:pointer;">Εγκατάσταση</button>
+    <button id="pwa-install-close" type="button" aria-label="Κλείσιμο" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:8px;padding:10px 12px;cursor:pointer;">✕</button>
+  </div>
+</div>
+<script>
+(function () {
+  // Service worker: λειτουργία εκτός σύνδεσης μετά το πρώτο άνοιγμα
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+  var box = document.getElementById('pwa-install');
+  var btn = document.getElementById('pwa-install-btn');
+  var closeBtn = document.getElementById('pwa-install-close');
+  var text = document.getElementById('pwa-install-text');
+  var deferred = null;
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (standalone || localStorage.getItem('froura-pwa-dismissed') === '1') return;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    box.style.display = 'block';
+  });
+  btn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () { deferred = null; box.style.display = 'none'; });
+  });
+  closeBtn.addEventListener('click', function () {
+    box.style.display = 'none';
+    try { localStorage.setItem('froura-pwa-dismissed', '1'); } catch (e) {}
+  });
+  // iPhone/iPad: το Safari δεν δίνει αυτόματο κουμπί εγκατάστασης
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIOS) {
+    btn.style.display = 'none';
+    text.textContent = 'Για εγκατάσταση: πατήστε Κοινοποίηση στο Safari και μετά «Προσθήκη στην αρχική οθόνη».';
+    box.style.display = 'block';
+  }
+})();
+</script>
 </body>
 </html>
